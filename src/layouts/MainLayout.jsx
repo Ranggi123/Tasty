@@ -10,9 +10,7 @@ export default function MainLayout({
   cartItems,
   onOpenCart,
   onOpenProfileDetails,
-  onLoginGoogle,
   onLogout,
-  isAuthenticated,
   user,
   historyCount,
 }) {
@@ -23,9 +21,7 @@ export default function MainLayout({
         cartItems={cartItems}
         onOpenCart={onOpenCart}
         onOpenProfileDetails={onOpenProfileDetails}
-        onLoginGoogle={onLoginGoogle}
         onLogout={onLogout}
-        isAuthenticated={isAuthenticated}
         user={user}
         onNavigate={onSelectTab}
       />

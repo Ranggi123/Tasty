@@ -23,7 +23,7 @@ export default function FloatingBottomNav({ activeTab, onSelectTab, historyCount
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              className="group relative flex flex-col items-center justify-center min-w-[68px] sm:min-w-[82px] pt-1 focus:outline-none"
+              className="group relative flex flex-col items-center justify-center min-w-[68px] sm:min-w-[82px] pt-1 focus:outline-none cursor-pointer"
             >
               <div
                 className={`flex items-center justify-center transition-all duration-300 ${

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import MainLayout from './layouts/MainLayout';
+import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CategoryMenuPage from './pages/CategoryMenuPage';
 import HistoryPage from './pages/HistoryPage';
@@ -23,6 +24,8 @@ import {
   DEFAULT_USER,
 } from './lib/menuData';
 
+const DEVICE_AUTH_STORAGE_KEY = 'tasty_device_auth_v1';
+
 function mapSessionUser(session, fallbackUser) {
   const sbUser = session?.user;
   if (!sbUser) return null;
@@ -38,12 +41,16 @@ function mapSessionUser(session, fallbackUser) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('Dashboard');
+  const [activeTab, setActiveTab] = useLocalStorage('tasty_active_tab_v1', 'Dashboard');
   const [todayMenu, setTodayMenu] = useLocalStorage('today_menu_v1', INITIAL_TODAY_MENU);
   const [cartItems, setCartItems] = useLocalStorage('cart_items_v1', []);
   const [historyOrders, setHistoryOrders] = useLocalStorage('history_orders_v1', INITIAL_HISTORY);
   const [user, setUser] = useLocalStorage('user_profile_v1', DEFAULT_USER);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [savedDeviceLogin, setSavedDeviceLogin] = useLocalStorage(DEVICE_AUTH_STORAGE_KEY, false);
+
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(savedDeviceLogin));
+  const [authChecking, setAuthChecking] = useState(true);
+  const [loginStatusMessage, setLoginStatusMessage] = useState('');
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -64,27 +71,37 @@ export default function App() {
     (async () => {
       const { session } = await getCurrentSupabaseSession();
       if (!active) return;
+
       if (session?.user) {
         setIsAuthenticated(true);
+        setSavedDeviceLogin(true);
         setUser((prev) => mapSessionUser(session, prev || DEFAULT_USER));
+      } else if (savedDeviceLogin) {
+        setIsAuthenticated(true);
+      } else {
+        setIsAuthenticated(false);
       }
+      setAuthChecking(false);
     })();
 
     const { data: authListener } = onSupabaseAuthStateChange((session) => {
       if (!active) return;
       if (session?.user) {
         setIsAuthenticated(true);
+        setSavedDeviceLogin(true);
+        setLoginStatusMessage('');
         setUser((prev) => mapSessionUser(session, prev || DEFAULT_USER));
-      } else {
+      } else if (!savedDeviceLogin) {
         setIsAuthenticated(false);
       }
+      setAuthChecking(false);
     });
 
     return () => {
       active = false;
       authListener?.subscription?.unsubscribe();
     };
-  }, [setUser]);
+  }, [savedDeviceLogin, setSavedDeviceLogin, setUser]);
 
   useEffect(() => {
     let active = true;
@@ -178,25 +195,27 @@ export default function App() {
   }
 
   async function handleLoginGoogle() {
+    setLoginStatusMessage('');
     const { error, fallback } = await signInWithGoogle();
     if (fallback) {
-      showToast('Supabase belum terkonfigurasi');
+      setSavedDeviceLogin(true);
+      setIsAuthenticated(true);
+      showToast('Login tersimpan di device ini');
       return;
     }
     if (error) {
-      showToast(`Gagal login Google: ${error.message}`);
+      setLoginStatusMessage(`Gagal login Google: ${error.message}`);
     }
   }
 
   async function handleLogout() {
     await signOutFromSupabase();
+    setSavedDeviceLogin(false);
     setIsAuthenticated(false);
-    setUser((prev) => ({
-      ...prev,
-      name: 'Guest User',
-      email: 'guest@example.com',
-      avatarUrl: '',
-    }));
+    setIsCartOpen(false);
+    setIsAdminModalOpen(false);
+    setIsProfileModalOpen(false);
+    setActiveTab('Dashboard');
     showToast('Anda telah logout');
   }
 
@@ -208,6 +227,23 @@ export default function App() {
     } else {
       showToast('Menu hari ini berhasil diperbarui');
     }
+  }
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-sm font-medium text-slate-500">
+        Memeriksa sesi...
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <LoginPage
+        onLoginGoogle={handleLoginGoogle}
+        statusMessage={loginStatusMessage}
+      />
+    );
   }
 
   const totalCartBadge = cartItems.reduce((sum, item) => sum + item.qty, 0);
@@ -222,9 +258,7 @@ export default function App() {
         cartItems={cartItems}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenProfileDetails={() => setIsProfileModalOpen(true)}
-        onLoginGoogle={handleLoginGoogle}
         onLogout={handleLogout}
-        isAuthenticated={isAuthenticated}
         user={user}
         historyCount={historyOrders.length}
       >

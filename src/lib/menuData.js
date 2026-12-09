@@ -153,6 +153,7 @@ export const DEFAULT_USER = {
   email: 'raka.pratama@example.com',
   phone: '+62 812-3456-7890',
   location: 'Kuta Selatan, Bali',
+  avatarUrl: '',
 };
 
 export function formatRupiah(amount) {

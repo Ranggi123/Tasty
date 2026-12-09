@@ -19,9 +19,18 @@ export default function ProfileDetailsModal({ isOpen, onClose, user, orderCount 
         </div>
 
         <div className="mt-5 flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white">
-            {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
-          </div>
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.name || 'Profile'}
+              className="h-14 w-14 rounded-2xl object-cover"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white">
+              {user?.name ? user.name.charAt(0).toUpperCase() : 'M'}
+            </div>
+          )}
           <div>
             <h3 className="text-base font-bold text-slate-900">{user?.name}</h3>
             <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">

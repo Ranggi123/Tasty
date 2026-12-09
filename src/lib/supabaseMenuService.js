@@ -1,9 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
-/**
- * Login menggunakan Google OAuth via Supabase Auth.
- * Mengembalikan { error, fallback } agar UI bisa memberi notifikasi jelas.
- */
 export async function signInWithGoogle() {
   if (!isSupabaseConfigured || !supabase) {
     return { error: null, fallback: true };
@@ -47,11 +43,6 @@ export function onSupabaseAuthStateChange(callback) {
   });
 }
 
-/**
- * Contoh helper sinkronisasi Menu Hari Ini & Riwayat Pesanan ke Supabase.
- * Jika VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY belum diisi di .env.local,
- * fungsi akan mengembalikan { data: null, fallback: true } agar aplikasi tetap berjalan via localStorage.
- */
 export async function fetchTodayMenuFromSupabase() {
   if (!isSupabaseConfigured || !supabase) {
     return { data: null, error: null, fallback: true };
