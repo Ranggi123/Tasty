@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle2 } from 'lucide-react';
 import { formatRupiah } from '../lib/menuData';
 
@@ -11,14 +11,40 @@ export default function CartDrawer({
   onRemove,
   onCheckout,
 }) {
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.qty, 0);
   const totalPrice = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0);
 
+  function handleBackdropClick(e) {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Keranjang Belanja"
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/45 backdrop-blur-xs cursor-pointer"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl cursor-default"
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-blue-600" />
@@ -29,7 +55,8 @@ export default function CartDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="Tutup Keranjang"
+            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -70,7 +97,7 @@ export default function CartDrawer({
                   <button
                     type="button"
                     onClick={() => onDecrease(item.id)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
@@ -80,14 +107,14 @@ export default function CartDrawer({
                   <button
                     type="button"
                     onClick={() => onIncrease(item.id)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemove(item.id)}
-                    className="ml-1 rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                    className="ml-1 rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 cursor-pointer"
                     title="Hapus"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -109,7 +136,7 @@ export default function CartDrawer({
             <button
               type="button"
               onClick={onCheckout}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 cursor-pointer"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>Pesan &amp; Simpan ke History</span>

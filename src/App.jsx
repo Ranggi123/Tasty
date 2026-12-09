@@ -8,6 +8,10 @@ import CartDrawer from './components/CartDrawer';
 import ProfileDetailsModal from './components/ProfileDetailsModal';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import {
+  signInWithGoogle,
+  signOutFromSupabase,
+  getCurrentSupabaseSession,
+  onSupabaseAuthStateChange,
   fetchTodayMenuFromSupabase,
   saveTodayMenuToSupabase,
   saveOrderToSupabase,
@@ -19,12 +23,27 @@ import {
   DEFAULT_USER,
 } from './lib/menuData';
 
+function mapSessionUser(session, fallbackUser) {
+  const sbUser = session?.user;
+  if (!sbUser) return null;
+  const meta = sbUser.user_metadata || {};
+  return {
+    name: meta.full_name || meta.name || sbUser.email?.split('@')[0] || fallbackUser.name,
+    role: 'Google Member',
+    email: sbUser.email || fallbackUser.email,
+    phone: meta.phone || fallbackUser.phone,
+    location: fallbackUser.location,
+    avatarUrl: meta.avatar_url || meta.picture || '',
+  };
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [todayMenu, setTodayMenu] = useLocalStorage('today_menu_v1', INITIAL_TODAY_MENU);
   const [cartItems, setCartItems] = useLocalStorage('cart_items_v1', []);
   const [historyOrders, setHistoryOrders] = useLocalStorage('history_orders_v1', INITIAL_HISTORY);
   const [user, setUser] = useLocalStorage('user_profile_v1', DEFAULT_USER);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -36,8 +55,36 @@ export default function App() {
     window.clearTimeout(window.__toastTimer);
     window.__toastTimer = window.setTimeout(() => {
       setToastMessage('');
-    }, 2200);
+    }, 2400);
   }
+
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      const { session } = await getCurrentSupabaseSession();
+      if (!active) return;
+      if (session?.user) {
+        setIsAuthenticated(true);
+        setUser((prev) => mapSessionUser(session, prev || DEFAULT_USER));
+      }
+    })();
+
+    const { data: authListener } = onSupabaseAuthStateChange((session) => {
+      if (!active) return;
+      if (session?.user) {
+        setIsAuthenticated(true);
+        setUser((prev) => mapSessionUser(session, prev || DEFAULT_USER));
+      } else {
+        setIsAuthenticated(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener?.subscription?.unsubscribe();
+    };
+  }, [setUser]);
 
   useEffect(() => {
     let active = true;
@@ -130,13 +177,27 @@ export default function App() {
     }
   }
 
-  function handleLogout() {
+  async function handleLoginGoogle() {
+    const { error, fallback } = await signInWithGoogle();
+    if (fallback) {
+      showToast('Supabase belum terkonfigurasi');
+      return;
+    }
+    if (error) {
+      showToast(`Gagal login Google: ${error.message}`);
+    }
+  }
+
+  async function handleLogout() {
+    await signOutFromSupabase();
+    setIsAuthenticated(false);
     setUser((prev) => ({
       ...prev,
-      name: prev?.name === 'Guest User' ? DEFAULT_USER.name : 'Guest User',
-      email: prev?.email === 'guest@example.com' ? DEFAULT_USER.email : 'guest@example.com',
+      name: 'Guest User',
+      email: 'guest@example.com',
+      avatarUrl: '',
     }));
-    showToast('Anda telah logout (sesi diperbarui)');
+    showToast('Anda telah logout');
   }
 
   async function handleSaveTodayMenu(updated) {
@@ -161,7 +222,9 @@ export default function App() {
         cartItems={cartItems}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenProfileDetails={() => setIsProfileModalOpen(true)}
+        onLoginGoogle={handleLoginGoogle}
         onLogout={handleLogout}
+        isAuthenticated={isAuthenticated}
         user={user}
         historyCount={historyOrders.length}
       >
